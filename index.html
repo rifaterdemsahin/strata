@@ -58,7 +58,10 @@
     <section class="card">
       <div class="card-header">
         <h2 class="card-title">💬 Live Local AI Runner (Hello World)</h2>
-        <span id="server-status" class="pill warn">⏳ Checking 127.0.0.1:30083…</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="server-status" class="pill warn">⏳ Checking 127.0.0.1:30083…</span>
+          <button id="copy-status-error-btn" class="btn" type="button" style="display:none; padding:4px 10px; font-size:0.78rem;">📋 Copy Error</button>
+        </div>
       </div>
       <p style="color: var(--text-muted); margin-top: 0;">
         Connects directly from your browser to your local Strata OpenAI-compatible
@@ -80,7 +83,10 @@
       </div>
 
       <div id="response-box" class="response-box" style="display: none;">
-        <div id="response-meta" class="response-meta"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div id="response-meta" class="response-meta"></div>
+          <button id="copy-response-error-btn" class="btn" type="button" style="display:none; padding:4px 10px; font-size:0.78rem;">📋 Copy Error</button>
+        </div>
         <div id="response-text" style="white-space: pre-wrap;"></div>
         <details id="reasoning-details" style="margin-top: 12px; display: none;">
           <summary style="cursor: pointer; color: var(--text-muted); font-size: 0.86rem;">Model thinking trace</summary>
@@ -223,6 +229,7 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
         <span id="debug-route-pill" class="pill ok">Waiting for request…</span>
       </div>
       <div style="display:flex; gap:8px;">
+        <button id="debug-copy-error-btn" class="btn" type="button" style="display:none; padding:4px 10px; font-size:0.8rem;">📋 Copy Error</button>
         <button id="debug-min-btn" class="btn" type="button" style="padding:4px 10px; font-size:0.8rem;">🔽 Compact</button>
         <button id="debug-max-btn" class="btn" type="button" style="padding:4px 10px; font-size:0.8rem;">🔼 Expand</button>
         <button id="debug-close-btn" class="btn btn-danger" type="button" style="padding:4px 10px; font-size:0.8rem;">✖ Close</button>
@@ -270,6 +277,26 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
     const helloBtn = document.getElementById("hello-btn");
     const sendBtn = document.getElementById("send-btn");
     const checkBtn = document.getElementById("check-btn");
+    const copyStatusErrorBtn = document.getElementById("copy-status-error-btn");
+    const copyResponseErrorBtn = document.getElementById("copy-response-error-btn");
+    const debugCopyErrorBtn = document.getElementById("debug-copy-error-btn");
+
+    let lastStatusError = "";
+    let lastRunError = "";
+
+    function attachCopyHandler(btn, getText) {
+      btn.addEventListener("click", async () => {
+        const text = getText();
+        if (!text) return;
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = orig), 1400);
+      });
+    }
+    attachCopyHandler(copyStatusErrorBtn, () => lastStatusError);
+    attachCopyHandler(copyResponseErrorBtn, () => lastRunError);
+    attachCopyHandler(debugCopyErrorBtn, () => lastRunError);
 
     const HELLO_PROMPT =
       "Hello World! Introduce yourself in two sentences and confirm you are running locally on Apple Silicon.";
@@ -291,6 +318,8 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
     async function checkHealth() {
       statusPill.className = "pill warn";
       statusPill.textContent = "Checking…";
+      copyStatusErrorBtn.style.display = "none";
+      lastStatusError = "";
       try {
         if (window.location.hostname.endsWith(".fly.dev")) {
           const bRes = await fetch("/api/bridge/status");
@@ -299,6 +328,8 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
             if (!bData.connected) {
               statusPill.className = "pill err";
               statusPill.textContent = "Bridge offline (run ./scripts/strata-manage.sh bridge on Mac)";
+              lastStatusError = statusPill.textContent;
+              copyStatusErrorBtn.style.display = "inline-block";
               return;
             }
           }
@@ -317,6 +348,8 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
       } catch (err) {
         statusPill.className = "pill err";
         statusPill.textContent = `Offline (${err.message})`;
+        lastStatusError = statusPill.textContent;
+        copyStatusErrorBtn.style.display = "inline-block";
       }
     }
 
@@ -327,6 +360,9 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
       responseMeta.textContent = "Running inference on local Metal engine…";
       responseText.textContent = "";
       reasoningDetails.style.display = "none";
+      copyResponseErrorBtn.style.display = "none";
+      debugCopyErrorBtn.style.display = "none";
+      lastRunError = "";
 
       const t0 = performance.now();
       const debugDrawer = document.getElementById("debug-drawer");
@@ -411,10 +447,13 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
           `Total end-to-end time was <strong>${totalClientMs} ms</strong>. Most of the time (<strong>${Math.round((effectiveMacMs / denom) * 100)}%</strong>) was spent on your M1 Max GPU evaluating ${promptTokens} prompt tokens and generating ${completionTokens} tokens (including ${usage?.completion_tokens_details?.reasoning_tokens ?? 0} thinking tokens), while Fly.io edge + WSS bridge overhead added <strong>${edgeMs + wssMs} ms</strong>.`;
         debugLatLegend.textContent = `🟦 Edge: ${edgeMs} ms · 🟨 WSS Bridge: ${wssMs} ms · 🟩 M1 Max Metal: ${effectiveMacMs} ms`;
       } catch (err) {
+        lastRunError = `${err.message}\nEndpoint: ${baseUrl()}/v1/chat/completions`;
         responseMeta.textContent = "Request failed";
         responseText.textContent = `${err.message}\n\nMake sure Strata is running locally on ${baseUrl()} (./scripts/strata-manage.sh run).`;
+        copyResponseErrorBtn.style.display = "inline-block";
         debugRoutePill.className = "pill err";
         debugRoutePill.textContent = `❌ Failed (${err.message})`;
+        debugCopyErrorBtn.style.display = "inline-block";
       } finally {
         helloBtn.disabled = false;
         sendBtn.disabled = false;
