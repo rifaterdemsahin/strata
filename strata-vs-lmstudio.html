@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strata vs LM Studio &amp; Models — Strata Local AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚀 Strata Local AI</span>
+        <span class="brand-badge">Guide &amp; Comparison</span>
+      </div>
+      <nav class="nav">
+        <a href="index.html">Control Deck</a>
+        <a href="journey.html">M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html" class="active">Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>🔌 Why It Couldn't Reach the Result, 🧠 Supported Models &amp; ⚔️ Strata vs LM Studio</h1>
+      <p>
+        A plain-English breakdown of why the initial browser request hit
+        <code>Failed to fetch</code>, which models fit your Apple M1 Max
+        (64 GB unified memory), and how Strata differs from LM Studio.
+      </p>
+    </section>
+
+    <!-- 1. Why it couldn't reach the result -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🔌 Why the Browser Couldn't Reach the Result Yet</h2>
+        <span class="pill warn">⏳ Diagnosed &amp; Fixed</span>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Two separate issues caused <code>Request failed: Failed to fetch</code> when clicking <strong>Run Hello World</strong>:
+      </p>
+      <div class="timeline">
+        <div class="timeline-item">
+          <h3>📦 1. The 10.5 GB Model Was Still Downloading</h3>
+          <p>
+            <code>strata launch</code> first downloads the Apple Silicon Metal engine (<code>0.1.83 macos-arm64-metal</code>)
+            and then pulls the <strong>10.5 GB</strong> <code>Inkling-2-Mini SQ-10</code> weights. Until that download finishes
+            and the engine loads the weights into unified memory, nothing is listening on port <code>30081</code> — so any
+            HTTP request gets <code>ECONNREFUSED</code> (and port <code>30081</code> was also occupied by another local Python process, so we moved Strata to <code>30083</code>).
+          </p>
+        </div>
+        <div class="timeline-item">
+          <h3>🌐 2. Cross-Origin (CORS) Isolation Between Ports</h3>
+          <p>
+            Even with the server running on <code>127.0.0.1:30083</code>, a web page served from
+            <code>http://localhost:30082</code> (or <code>https://strata-local-ai.fly.dev</code>) is a
+            <em>different origin</em>. Browsers block cross-origin <code>fetch()</code> calls unless the target
+            server sends matching CORS headers.
+          </p>
+          <p>
+            <strong>✅ Fix applied:</strong> Added <a href="scripts/serve-ui.py">scripts/serve-ui.py</a> on port
+            <code>30082</code> to serve the UI and proxy <code>/api/strata/*</code> → <code>http://127.0.0.1:30083/*</code>
+            on the exact same origin.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Models Strata Can Use -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🧠 Models You Can Run with Strata on M1 Max (64 GB)</h2>
+        <span class="pill ok">🍎 Apple Silicon Metal</span>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Strata supports both native <code>.strata</code> packs and pinned <code>GGUF</code> quants across five main model families:
+      </p>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.92rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-strong); text-align: left; color: var(--text-dim);">
+              <th style="padding: 10px 8px;">Model Family</th>
+              <th style="padding: 10px 8px;">Size / Quant</th>
+              <th style="padding: 10px 8px;">Disk / RAM</th>
+              <th style="padding: 10px 8px;">Fit on Your M1 Max (64 GB, ~79 GB free)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">⚡ <strong>Inkling-2-Mini</strong></td>
+              <td style="padding: 10px 8px;"><code>SQ-10</code> / <code>SQ-15</code> / <code>SQ-20</code></td>
+              <td style="padding: 10px 8px;">10.5 – 19.4 GB</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Ideal fit (resident in RAM, fast DFlash 2 drafting)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🧩 <strong>Qwen3.6-35B-A3B</strong></td>
+              <td style="padding: 10px 8px;">Unsloth GGUF</td>
+              <td style="padding: 10px 8px;">32 – 52 GB</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Fits in 64 GB RAM (tight on remaining disk)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🦅 <strong>Ornith-1.5-35B-A3B</strong></td>
+              <td style="padding: 10px 8px;">MoE 35B-A3B</td>
+              <td style="padding: 10px 8px;">~32 – 45 GB</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Fits in 64 GB RAM</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🔥 <strong>Qwen3.8-Flash-Next</strong></td>
+              <td style="padding: 10px 8px;"><code>Q2_0</code> / <code>IQ2_XS</code> / <code>IQ3_S</code></td>
+              <td style="padding: 10px 8px;">66 – 84 GB disk</td>
+              <td style="padding: 10px 8px; color: var(--amber);">⚠️ Tight on 79 GB free SSD (includes 28.8 GB n-gram table)</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 8px;">🐉 <strong>Tencent Hy4-Flash</strong></td>
+              <td style="padding: 10px 8px;">Native MoE + Engram</td>
+              <td style="padding: 10px 8px;">64 – 128 GB</td>
+              <td style="padding: 10px 8px; color: var(--amber);">⚠️ Streams experts from SSD on 64 GB</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2.5 Memory Tiering Diagram -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🧬 How Strata's Memory Tiering Differs from LM Studio</h2>
+        <span class="pill ok">💾 Hot RAM + Cold NVMe</span>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+flowchart LR
+  P["📝 Token Prompt"] --> R["🧠 Unified RAM (Hot Experts + KV Cache)"]
+  R <-->|"⚡ Read-Ahead Stream"| S["💿 Apple NVMe SSD (Cold MoE Experts)"]
+  R --> D["🚀 DFlash 2 / MTP Speculative Decode"]
+  D --> O["💬 33.5+ tok/s Output"]
+        </pre>
+      </div>
+    </section>
+
+    <!-- 3. Strata vs LM Studio -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">⚔️ Strata vs LM Studio — What's the Difference?</h2>
+        <span class="pill">Architecture Comparison</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.92rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-strong); text-align: left; color: var(--text-dim);">
+              <th style="padding: 10px 8px;">Dimension</th>
+              <th style="padding: 10px 8px;">🚀 Strata</th>
+              <th style="padding: 10px 8px;">🖥️ LM Studio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;"><strong>Core Engine</strong></td>
+              <td style="padding: 10px 8px;">Custom Metal / CUDA / ROCm kernels built specifically for MoE &amp; hybrid models</td>
+              <td style="padding: 10px 8px;">General-purpose wrapper around <code>llama.cpp</code> and <code>MLX</code></td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;"><strong>Massive MoE Offloading</strong></td>
+              <td style="padding: 10px 8px;">💾 Hot experts in unified RAM + cold experts streamed from NVMe SSD with read-ahead</td>
+              <td style="padding: 10px 8px;">Standard layer offloading; OOMs or crawls when model exceeds RAM</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;"><strong>Speculative Decoding</strong></td>
+              <td style="padding: 10px 8px;">⚡ Built-in DFlash 2 &amp; MTP draft layers tuned per model</td>
+              <td style="padding: 10px 8px;">Manual draft-model pairing (optional)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;"><strong>API Compatibility</strong></td>
+              <td style="padding: 10px 8px;">🔌 OpenAI + Anthropic <code>/v1/messages</code> + Responses API out of the box (<code>strata connect</code>)</td>
+              <td style="padding: 10px 8px;">OpenAI-compatible REST API</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;"><strong>Model Library</strong></td>
+              <td style="padding: 10px 8px;">🎯 Curated, SHA-256 pinned high-efficiency packs (<code>.strata</code> &amp; GSQ-RCO)</td>
+              <td style="padding: 10px 8px;">🌍 Broad Hugging Face search for any GGUF/MLX model</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 8px;"><strong>Best For</strong></td>
+              <td style="padding: 10px 8px;">Running huge MoE &amp; agentic coding models locally at maximum Metal/GPU speed</td>
+              <td style="padding: 10px 8px;">Exploring thousands of community GGUFs in a polished desktop chat UI</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>
+        ☁️ Fly.io: <a href="https://strata-local-ai.fly.dev/" target="_blank" rel="noopener">strata-local-ai.fly.dev</a>
+        · <a id="deploy-commit" class="commit-badge" href="https://github.com/rifaterdemsahin/strata/commits/main" target="_blank" rel="noopener">🔖 latest deploy</a>
+      </span>
+      <span><a href="index.html">← Control Deck</a> · <a href="journey.html">M1 Max Journey →</a></span>
+    </footer>
+  </main>
+  <script type="module" src="footer.js"></script>
+</body>
+</html>

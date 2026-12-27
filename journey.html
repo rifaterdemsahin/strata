@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M1 Max Journey — Strata Local AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚀 Strata Local AI</span>
+        <span class="brand-badge">📖 Journey Log</span>
+      </div>
+      <nav class="nav">
+        <a href="index.html">Control Deck</a>
+        <a href="journey.html" class="active">M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html">Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>🍎 The M1 Max MacBook Pro Journey</h1>
+      <p>
+        End-to-end engineering log of installing <strong>Strata</strong>, choosing
+        a model that fits local disk and unified memory, running a live Hello
+        World on Apple Metal, and deploying the control deck to Fly.io.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🗺️ End-to-End Execution Pipeline</h2>
+        <span class="pill ok">✅ Verified on M1 Max</span>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+flowchart TD
+  A["1️⃣ Hardware Audit (M1 Max · 64 GB)"] --> B["2️⃣ Install Strata v0.2.44"]
+  B --> C["3️⃣ Download Inkling-2-Mini SQ-10 (10.5 GB)"]
+  C --> D["4️⃣ Fix Port 30083 &amp; CORS Proxy"]
+  D --> E["5️⃣ Hello World @ 33.5 tok/s ⚡"]
+  E --> F["6️⃣ Deploy to Fly.io + WSS Bridge 🌉"]
+        </pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="timeline">
+        <div class="timeline-item">
+          <h3>1. Hardware &amp; Disk Audit</h3>
+          <p>
+            Verified the target machine: <strong>Apple Silicon (arm64)</strong>,
+            <strong>macOS 27.3.1</strong>, <strong>64 GB Unified Memory</strong>,
+            and <strong>~79–85 GB free SSD space</strong>. Because Qwen3.8-Flash-Next
+            requires ~66–84 GB on disk (including its 28.8 GB n-gram table), we
+            selected <strong>Inkling-2-Mini SQ-10</strong> (10.5 GB) so it fits
+            comfortably in memory and disk with zero SSD expert-streaming overhead.
+          </p>
+<pre>uname -m            # arm64
+sw_vers             # macOS 27.3.1 (26C91)
+Memory: 64 GB       # Unified Memory (Metal residency supported)</pre>
+        </div>
+
+        <div class="timeline-item">
+          <h3>2. Installing Strata Terminal (v0.2.44)</h3>
+          <p>
+            Ran the official Strata one-line installer. It detected
+            <code>Darwin arm64 (macos-arm64), graphics: Apple M1 Max</code>,
+            downloaded Terminal <code>0.1.96</code> (42 MB), verified the
+            SHA-256 checksum and release signature, and linked
+            <code>~/.local/bin/strata</code>.
+          </p>
+<pre>Strata Terminal installer
+  This computer: Darwin arm64 (macos-arm64), graphics: Apple M1 Max
+  Release folder: https://github.com/Niko1221/Strata/releases/latest/download
+  Terminal 0.1.96 (42 MB)
+  Checksum ok.
+  Signature ok.
+Installed. Run: strata launch</pre>
+        </div>
+
+        <div class="timeline-item">
+          <h3>3. Dry-Run Planning &amp; Metal Engine Bootstrap</h3>
+          <p>
+            Previewed the launch plan with <code>strata launch --plan</code> on
+            port <code>30083</code> (above 30,000 per local port policy, avoiding
+            port <code>30081</code> which was already bound by another local
+            Python service), then
+            bootstrapped the Apple Metal engine for Inkling-2-Mini
+            (<code>0.1.83 macos-arm64-metal</code>) and downloaded the 10.5 GB
+            SQ-10 pack.
+          </p>
+<pre>Plan for 'SQ-10 128K':
+  model     Inkling-2-Mini SQ-10, 12 GB
+  context   128K    pictures off    parallel fit to your card
+  download  About 10.5 GB to download: the model (10.5 GB).
+  drafting  DFlash 2 (a file beside the model)
+  tuning    built-in    access This computer only, port 30083</pre>
+        </div>
+
+        <div class="timeline-item" id="hello-world-step">
+          <h3>4. Fixing Stage: Resolving Browser <code>Failed to fetch</code> &amp; CORS</h3>
+          <p>
+            When testing the Control Deck in Google Chrome before the 10.5 GB
+            model download finished, clicking <strong>Run Hello World</strong>
+            produced <code>Request failed: Failed to fetch</code>. Two root
+            causes were identified and fixed:
+          </p>
+          <ul style="color: var(--text-muted); margin-top: 0; padding-left: 20px;">
+            <li>
+              <strong>Upstream timing &amp; port collision:</strong> <code>127.0.0.1:30081</code>
+              was both waiting on the 10.5 GB <code>Inkling-2-Mini SQ-10</code>
+              download and already bound by another local Python process, so we
+              moved Strata to port <code>30083</code>.
+            </li>
+            <li>
+              <strong>Cross-origin (CORS) isolation:</strong> Calling
+              <code>http://127.0.0.1:30083</code> directly from
+              <code>http://localhost:30082</code> crosses ports/origins. We
+              replaced the bare static server with
+              <a href="scripts/serve-ui.py">scripts/serve-ui.py</a>, which
+              serves the UI and proxies <code>/api/strata/*</code> to
+              <code>http://127.0.0.1:30083/*</code> on the same origin with
+              explicit CORS headers and 502 diagnostics.
+            </li>
+          </ul>
+<pre>Serving Strata Control Deck at http://localhost:30082
+  proxying /api/strata/* -> http://127.0.0.1:30083/*</pre>
+        </div>
+
+        <div class="timeline-item" id="hello-world-capture">
+          <h3>5. Hello World Inference on Apple M1 Max</h3>
+          <p>
+            Sent the first Hello World prompt to
+            <code>http://127.0.0.1:30083/v1/chat/completions</code> and recorded
+            the verbatim response and latency.
+          </p>
+<pre id="journey-hello-output">Model: inkling-2-mini-sq-10
+Endpoint: http://127.0.0.1:30083/v1/chat/completions (proxied via :30082/api/strata)
+Prompt: "Hello World! Introduce yourself in two sentences and confirm you are running locally on Apple Silicon."
+
+Response:
+"Hello World! I’m Inkling, an AI assistant developed by Thinking Machines Lab. I can’t confirm that I’m running locally on Apple Silicon—that depends on the environment I’m deployed in, and I don’t have access to that runtime details."
+
+Metrics:
+  prompt_n: 35 (18.1 tok/s) · predicted_n: 169 (33.5 tok/s) · reasoning_tokens: 106</pre>
+        </div>
+
+        <div class="timeline-item">
+          <h3>6. Lifecycle Tooling, Local UI &amp; Fly.io Deployment</h3>
+          <p>
+            Built <a href="index.html">index.html</a>,
+            <a href="scripts/strata-manage.sh">scripts/strata-manage.sh</a>
+            (install, plan, run, hello, status, maintain, update, stop,
+            uninstall), verified locally in Google Chrome on port
+            <code>30080</code>, committed &amp; pushed to GitHub, and deployed
+            to Fly.io.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>
+        ☁️ Fly.io: <a href="https://strata-local-ai.fly.dev/" target="_blank" rel="noopener">strata-local-ai.fly.dev</a>
+        · <a id="deploy-commit" class="commit-badge" href="https://github.com/rifaterdemsahin/strata/commits/main" target="_blank" rel="noopener">🔖 latest deploy</a>
+      </span>
+      <span><a href="index.html">← Control Deck</a> · <a href="strata-vs-lmstudio.html">Strata vs LM Studio →</a></span>
+    </footer>
+  </main>
+  <script type="module" src="footer.js"></script>
+</body>
+</html>

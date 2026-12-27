@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strata Local AI — M1 Max Control Deck</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚀 Strata Local AI</span>
+        <span class="brand-badge">🍎 Apple Silicon · Metal</span>
+      </div>
+      <nav class="nav">
+        <a href="index.html" class="active">Control Deck</a>
+        <a href="journey.html">M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html">Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>⚡ Run, maintain, and remove local AI with Strata</h1>
+      <p>
+        A lightweight control deck and lifecycle toolkit for running
+        <strong>Strata</strong> (<code>Niko1221/Strata</code>) natively on an
+        Apple M1 Max MacBook Pro using Apple Metal — from one-line install to
+        Hello World inference, updates, and clean removal.
+      </p>
+    </section>
+
+    <section class="spec-strip">
+      <div class="spec-item">
+        <div class="spec-label">Target Hardware</div>
+        <div class="spec-value">Apple M1 Max (64 GB)</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-label">Backend Engine</div>
+        <div class="spec-value">Metal (macos-arm64)</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-label">Active Model</div>
+        <div class="spec-value">Inkling-2-Mini SQ-10</div>
+      </div>
+      <div class="spec-item">
+        <div class="spec-label">Local Endpoint</div>
+        <div class="spec-value">127.0.0.1:30083</div>
+      </div>
+    </section>
+
+    <!-- Live Local AI Runner -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">💬 Live Local AI Runner (Hello World)</h2>
+        <span id="server-status" class="pill warn">⏳ Checking 127.0.0.1:30083…</span>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Connects directly from your browser to your local Strata OpenAI-compatible
+        endpoint. When viewing the hosted Fly.io page, it will reach out to your
+        own machine's <code>127.0.0.1:30083</code> if Strata is running locally.
+      </p>
+
+      <div class="controls-row">
+        <input id="endpoint-input" class="mono" type="text" value="http://127.0.0.1:30083" aria-label="Strata endpoint URL" />
+        <button id="check-btn" class="btn" type="button">Check Health</button>
+      </div>
+
+      <textarea id="prompt-input" aria-label="Prompt">Hello World! Introduce yourself in two sentences and confirm you are running locally on Apple Silicon.</textarea>
+
+      <div class="input-row" style="margin-top: 10px;">
+        <button id="hello-btn" class="btn btn-primary" type="button">🚀 Run Hello World</button>
+        <button id="send-btn" class="btn" type="button">✉️ Send Custom Prompt</button>
+      </div>
+
+      <div id="response-box" class="response-box" style="display: none;">
+        <div id="response-meta" class="response-meta"></div>
+        <div id="response-text" style="white-space: pre-wrap;"></div>
+        <details id="reasoning-details" style="margin-top: 12px; display: none;">
+          <summary style="cursor: pointer; color: var(--text-muted); font-size: 0.86rem;">Model thinking trace</summary>
+          <pre id="reasoning-text" style="margin-top: 8px;"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- Recorded M1 Max Hello World Benchmark -->
+    <section class="card" id="recorded-hello-world">
+      <div class="card-header">
+        <h2 class="card-title">Verified M1 Max Hello World Run</h2>
+        <span class="pill ok">Captured · 33.5 tok/s</span>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Captured directly from <code>strata launch --model sq-10 --family inkling-2-mini --port 30083</code>
+        on this M1 Max MacBook Pro (64 GB unified memory, Metal backend).
+      </p>
+      <pre id="recorded-output">Model: inkling-2-mini-sq-10 (131,072 ctx · Apple M1 Max Metal)
+Prompt: "Hello World! Introduce yourself in two sentences and confirm you are running locally on Apple Silicon."
+
+Response:
+"Hello World! I’m Inkling, an AI assistant developed by Thinking Machines Lab. I can’t confirm that I’m running locally on Apple Silicon—that depends on the environment I’m deployed in, and I don’t have access to that runtime details."
+
+Timings:
+  prompt_tokens: 35 (18.1 tok/s)
+  completion_tokens: 169 (106 reasoning_tokens)
+  predicted_per_second: 33.5 tok/s</pre>
+    </section>
+
+    <!-- Fly.io <-> MacBook Pro Bridge Architecture Diagram -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🌉 Fly.io ↔ MacBook Pro Bridge Architecture</h2>
+        <span class="pill ok">🔌 Same-Origin Proxy &amp; WSS Tunnel</span>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+flowchart LR
+  U["🌐 Browser (Fly.io or Localhost)"] -->|"HTTPS /api/strata/*"| F["☁️ Fly.io server.js (:8080)"]
+  F <-->|"🔐 WSS /bridge/connect"| B["💻 MacBook Pro bridge.mjs"]
+  B -->|"HTTP 127.0.0.1:30083"| S["⚡ Strata Metal Engine (Inkling-2-Mini SQ-10)"]
+        </pre>
+      </div>
+    </section>
+
+    <!-- Lifecycle Management -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Lifecycle Manager: Install · Run · Maintain · Remove</h2>
+        <a href="scripts/strata-manage.sh" class="pill">scripts/strata-manage.sh</a>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="install" type="button">1. Install</button>
+        <button class="tab-btn" data-tab="run" type="button">2. Run</button>
+        <button class="tab-btn" data-tab="maintain" type="button">3. Maintain</button>
+        <button class="tab-btn" data-tab="remove" type="button">4. Remove</button>
+      </div>
+
+      <div id="tab-install" class="tab-panel active">
+        <p style="color: var(--text-muted); margin-top: 0;">
+          Downloads the signed Strata Terminal binary into <code>~/.local/bin/strata</code> and verifies its SHA-256 checksum and release signature. No root or Xcode CLT required.
+        </p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+<pre>./scripts/strata-manage.sh install
+# Or directly:
+curl -fsSL --connect-timeout 15 --max-time 120 \
+  https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o /tmp/strata-install.sh \
+  && sh /tmp/strata-install.sh
+~/.local/bin/strata --version</pre>
+        </div>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+<pre># Dry-run plan (checks disk &amp; unified memory fit without downloading):
+./scripts/strata-manage.sh plan</pre>
+        </div>
+      </div>
+
+      <div id="tab-run" class="tab-panel">
+        <p style="color: var(--text-muted); margin-top: 0;">
+          Starts the Strata Metal engine and serves <strong>Inkling-2-Mini SQ-10</strong> on <code>http://127.0.0.1:30083</code> in background mode (<code>--no-tui</code>).
+        </p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+<pre>./scripts/strata-manage.sh run
+# Send Hello World via curl:
+./scripts/strata-manage.sh hello
+# Stop the server:
+./scripts/strata-manage.sh stop</pre>
+        </div>
+      </div>
+
+      <div id="tab-maintain" class="tab-panel">
+        <p style="color: var(--text-muted); margin-top: 0;">
+          Inspect engine health, installed components, release updates, and redacted server logs. Supports safe rollback if an engine update fails.
+        </p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+<pre>./scripts/strata-manage.sh status
+./scripts/strata-manage.sh maintain
+# Update engine &amp; restart model cleanly:
+./scripts/strata-manage.sh update
+# Rollback engine if needed:
+~/.local/bin/strata components rollback</pre>
+        </div>
+      </div>
+
+      <div id="tab-remove" class="tab-panel">
+        <p style="color: var(--text-muted); margin-top: 0;">
+          Stops the running Strata server and cleanly removes the binary, Metal engine components, downloaded models, and local state from your Mac.
+        </p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+<pre>./scripts/strata-manage.sh uninstall
+# Equivalent manual cleanup:
+~/.local/bin/strata launch --stop
+rm -f ~/.local/bin/strata
+rm -rf ~/.local/share/strata ~/.strata</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>
+        ☁️ Fly.io: <a href="https://strata-local-ai.fly.dev/" target="_blank" rel="noopener">strata-local-ai.fly.dev</a>
+        · <a id="deploy-commit" class="commit-badge" href="https://github.com/rifaterdemsahin/strata/commits/main" target="_blank" rel="noopener">🔖 latest deploy</a>
+      </span>
+      <span>📦 <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">rifaterdemsahin/strata</a> · ⚡ <a href="https://github.com/Niko1221/Strata" target="_blank" rel="noopener">Niko1221/Strata</a></span>
+    </footer>
+  </main>
+
+  <script type="module" src="footer.js"></script>
+
+  <script>
+    const endpointInput = document.getElementById("endpoint-input");
+    const statusPill = document.getElementById("server-status");
+    const promptInput = document.getElementById("prompt-input");
+    const responseBox = document.getElementById("response-box");
+    const responseMeta = document.getElementById("response-meta");
+    const responseText = document.getElementById("response-text");
+    const reasoningDetails = document.getElementById("reasoning-details");
+    const reasoningText = document.getElementById("reasoning-text");
+    const helloBtn = document.getElementById("hello-btn");
+    const sendBtn = document.getElementById("send-btn");
+    const checkBtn = document.getElementById("check-btn");
+
+    const HELLO_PROMPT =
+      "Hello World! Introduce yourself in two sentences and confirm you are running locally on Apple Silicon.";
+
+    // Use same-origin /api/strata proxy when served by scripts/serve-ui.py on localhost
+    // or by server.js on Fly.io (which bridges to the MacBook Pro over WebSocket).
+    const isHostedOrLocalProxy =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname.endsWith(".fly.dev");
+    if (isHostedOrLocalProxy) {
+      endpointInput.value = `${window.location.origin}/api/strata`;
+    }
+
+    function baseUrl() {
+      return endpointInput.value.trim().replace(/\/+$/, "");
+    }
+
+    async function checkHealth() {
+      statusPill.className = "pill warn";
+      statusPill.textContent = "Checking…";
+      try {
+        if (window.location.hostname.endsWith(".fly.dev")) {
+          const bRes = await fetch("/api/bridge/status");
+          if (bRes.ok) {
+            const bData = await bRes.json();
+            if (!bData.connected) {
+              statusPill.className = "pill err";
+              statusPill.textContent = "Bridge offline (run ./scripts/strata-manage.sh bridge on Mac)";
+              return;
+            }
+          }
+        }
+        const res = await fetch(`${baseUrl()}/v1/models`, { method: "GET" });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const modelId = data?.data?.[0]?.id || "Strata Model";
+        statusPill.className = "pill ok";
+        statusPill.textContent = window.location.hostname.endsWith(".fly.dev")
+          ? `Bridged to Mac · ${modelId}`
+          : `Online · ${modelId}`;
+      } catch (err) {
+        statusPill.className = "pill err";
+        statusPill.textContent = `Offline (${err.message})`;
+      }
+    }
+
+    async function runPrompt(prompt) {
+      helloBtn.disabled = true;
+      sendBtn.disabled = true;
+      responseBox.style.display = "block";
+      responseMeta.textContent = "Running inference on local Metal engine…";
+      responseText.textContent = "";
+      reasoningDetails.style.display = "none";
+
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`${baseUrl()}/v1/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: 256,
+            temperature: 0.2
+          })
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        }
+        const data = await res.json();
+        const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
+        const choice = data?.choices?.[0]?.message || {};
+        const usage = data?.usage || {};
+        const completionTokens = usage.completion_tokens ?? "?";
+        const promptTokens = usage.prompt_tokens ?? "?";
+        const tps =
+          typeof completionTokens === "number" && elapsedSec > 0
+            ? (completionTokens / Number(elapsedSec)).toFixed(1)
+            : "?";
+
+        responseMeta.textContent = `Model: ${data.model || "local"} · Time: ${elapsedSec}s · Prompt: ${promptTokens} tok · Completion: ${completionTokens} tok (${tps} tok/s)`;
+        responseText.textContent = choice.content || "[Empty response]";
+
+        if (choice.reasoning_content) {
+          reasoningText.textContent = choice.reasoning_content;
+          reasoningDetails.style.display = "block";
+        }
+      } catch (err) {
+        responseMeta.textContent = "Request failed";
+        responseText.textContent = `${err.message}\n\nMake sure Strata is running locally on ${baseUrl()} (./scripts/strata-manage.sh run).`;
+      } finally {
+        helloBtn.disabled = false;
+        sendBtn.disabled = false;
+      }
+    }
+
+    checkBtn.addEventListener("click", checkHealth);
+    helloBtn.addEventListener("click", () => {
+      promptInput.value = HELLO_PROMPT;
+      runPrompt(HELLO_PROMPT);
+    });
+    sendBtn.addEventListener("click", () => {
+      const text = promptInput.value.trim();
+      if (text) runPrompt(text);
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const pre = btn.parentElement.querySelector("pre");
+        await navigator.clipboard.writeText(pre.textContent);
+        const orig = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = orig), 1400);
+      });
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>
