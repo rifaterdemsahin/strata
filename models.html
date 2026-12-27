@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧠 Models, Capabilities &amp; SWE Scores — Strata Local AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚀 Strata Local AI</span>
+        <span class="brand-badge">🧠 Models &amp; SWE</span>
+      </div>
+      <nav class="nav">
+        <a href="index.html">🎛️ Control Deck</a>
+        <a href="guide.html">📘 Guide</a>
+        <a href="models.html" class="active">🧠 Models</a>
+        <a href="journey.html">🍎 M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html">⚔️ Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">📦 GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>🧠 Strata Models, Capabilities &amp; 🏆 SWE-bench Scores</h1>
+      <p>
+        Compare every model family supported by Strata — architecture, context
+        window, vision &amp; thinking capabilities, Apple M1 Max (64 GB) fit,
+        and published <strong>SWE-bench</strong> software engineering scores.
+      </p>
+    </section>
+
+    <!-- SWE-bench Chart -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🏆 SWE-bench Verified Scores (Published Model Cards)</h2>
+        <span class="pill ok">📊 Agentic Coding Benchmarks</span>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+xychart-beta
+  title "SWE-bench Verified (%) by Strata Model Family"
+  x-axis ["Inkling-2-Mini", "Ornith-1.5-35B", "Qwen3.6-35B-A3B"]
+  y-axis "SWE-bench Verified (%)" 50 --> 90
+  bar [79.2, 79.0, 73.4]
+        </pre>
+      </div>
+      <p style="color: var(--text-dim); font-size: 0.82rem; margin: 10px 0 0;">
+        Note: <strong>Qwen3.8-Flash-Next</strong> reports <strong>~62.5% on SWE-bench Pro</strong> (a harder split than Verified), and <strong>Tencent Hy4-Flash</strong> is evaluated on DeepSWE &amp; Terminal-Bench.
+      </p>
+    </section>
+
+    <!-- Capabilities & SWE Matrix -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">📋 Model Capabilities &amp; Benchmark Matrix</h2>
+        <span class="pill">🍎 Apple M1 Max (64 GB)</span>
+      </div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-strong); text-align: left; color: var(--text-dim);">
+              <th style="padding: 10px 8px;">Model Family</th>
+              <th style="padding: 10px 8px;">Architecture</th>
+              <th style="padding: 10px 8px;">SWE-bench Score</th>
+              <th style="padding: 10px 8px;">Capabilities</th>
+              <th style="padding: 10px 8px;">M1 Max (64 GB) Fit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">⚡ <strong>Inkling-2-Mini</strong><br/><span style="color:var(--text-dim); font-size:0.8rem;">SQ-10 (10.5 GB) / SQ-15 / SQ-20</span></td>
+              <td style="padding: 10px 8px;">26.4B MoE Looped Transformer + DFlash 2</td>
+              <td style="padding: 10px 8px; color: var(--green);"><strong>~79.2%</strong> Verified</td>
+              <td style="padding: 10px 8px;">128K ctx · 👁️ Vision · 🧠 Tunable Thinking (0–0.99) · 🔧 Tools</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Active on this Mac (33.5 tok/s)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🦅 <strong>Ornith-1.5-35B-A3B</strong><br/><span style="color:var(--text-dim); font-size:0.8rem;">32–45 GB</span></td>
+              <td style="padding: 10px 8px;">36B total / ~3B active Sparse MoE</td>
+              <td style="padding: 10px 8px; color: var(--green);"><strong>~79.0%</strong> Verified<br/><strong>59.6%</strong> Pro</td>
+              <td style="padding: 10px 8px;">Agentic coding · 🧠 Reasoning · 🔧 Tool Calling</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Fits in 64 GB RAM</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🧩 <strong>Qwen3.6-35B-A3B</strong><br/><span style="color:var(--text-dim); font-size:0.8rem;">Unsloth GGUF (32–52 GB)</span></td>
+              <td style="padding: 10px 8px;">35B total / ~3B active Sparse MoE</td>
+              <td style="padding: 10px 8px; color: var(--green);"><strong>~73.4%</strong> Verified</td>
+              <td style="padding: 10px 8px;">Long context · 💻 Coding · 🔧 OpenAI/Anthropic API</td>
+              <td style="padding: 10px 8px; color: var(--green);">✅ Fits in 64 GB RAM</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 10px 8px;">🔥 <strong>Qwen3.8-Flash-Next</strong><br/><span style="color:var(--text-dim); font-size:0.8rem;">Q2_0 / IQ2_XS / IQ3_S (66–84 GB)</span></td>
+              <td style="padding: 10px 8px;">125B total / 6B active MoE + 28.8 GB n-gram</td>
+              <td style="padding: 10px 8px; color: var(--accent);"><strong>~62.5%</strong> SWE-bench Pro</td>
+              <td style="padding: 10px 8px;">👁️ Vision · ⚡ MTP Speculative Decode · 🔧 Agentic</td>
+              <td style="padding: 10px 8px; color: var(--amber);">⚠️ Needs ~70–84 GB SSD</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 8px;">🐉 <strong>Tencent Hy4-Flash</strong><br/><span style="color:var(--text-dim); font-size:0.8rem;">64–128 GB + Engram</span></td>
+              <td style="padding: 10px 8px;">Hybrid Attention + LatentMoE</td>
+              <td style="padding: 10px 8px; color: var(--text-muted);">Evaluated on DeepSWE &amp; Terminal-Bench</td>
+              <td style="padding: 10px 8px;">💾 SSD Engram offload · 🔧 Multi-step agent tasks</td>
+              <td style="padding: 10px 8px; color: var(--amber);">⚠️ Streams experts from SSD</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Quick Launch Commands -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">⚡ Quick-Switch Commands</h2>
+        <span class="pill">CLI</span>
+      </div>
+      <div class="code-block">
+<pre># Dry-run any model to check M1 Max memory &amp; disk before downloading:
+~/.local/bin/strata launch --plan --family inkling-2-mini --model sq-15 --port 30083
+~/.local/bin/strata launch --plan --family qwen --model q2_0 --port 30083
+
+# List installed models on this Mac:
+~/.local/bin/strata models list</pre>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>
+        ☁️ Fly.io: <a href="https://strata-local-ai.fly.dev/" target="_blank" rel="noopener">strata-local-ai.fly.dev</a>
+        · <a id="deploy-commit" class="commit-badge" href="https://github.com/rifaterdemsahin/strata/commits/main" target="_blank" rel="noopener">🔖 latest deploy</a>
+      </span>
+      <span><a href="index.html">← Control Deck</a> · <a href="guide.html">Guide →</a></span>
+    </footer>
+  </main>
+
+  <script type="module" src="footer.js"></script>
+</body>
+</html>

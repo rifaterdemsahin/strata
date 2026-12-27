@@ -9,6 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || "strata-dev-bridge";
 const GIT_COMMIT = process.env.GIT_COMMIT || "local";
+const DEPLOYED_AT = process.env.DEPLOYED_AT || new Date().toISOString();
 const FLY_APP_URL = "https://strata-local-ai.fly.dev/";
 
 const MIME_TYPES = {
@@ -58,6 +59,7 @@ const server = http.createServer((req, res) => {
     sendJson(res, 200, {
       flyUrl: FLY_APP_URL,
       gitCommit: GIT_COMMIT,
+      deployedAt: DEPLOYED_AT,
       repoUrl: "https://github.com/rifaterdemsahin/strata"
     });
     return;
