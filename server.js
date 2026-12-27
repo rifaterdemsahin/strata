@@ -19,7 +19,10 @@ const MIME_TYPES = {
   ".sh": "text/plain; charset=utf-8",
   ".py": "text/plain; charset=utf-8",
   ".json": "application/json; charset=utf-8",
-  ".md": "text/markdown; charset=utf-8"
+  ".md": "text/markdown; charset=utf-8",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png"
 };
 
 let activeBridge = null;

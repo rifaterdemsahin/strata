@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📘 How-To Guide — Strata Local AI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚀 Strata Local AI</span>
+        <span class="brand-badge">📘 User Guide</span>
+      </div>
+      <nav class="nav">
+        <a href="index.html">🎛️ Control Deck</a>
+        <a href="guide.html" class="active">📘 Guide</a>
+        <a href="journey.html">🍎 M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html">⚔️ Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">📦 GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>📘 How to Use Strata Local AI &amp; the Fly.io ↔ Mac Bridge</h1>
+      <p>
+        A step-by-step walkthrough showing how to run local AI on your Apple
+        Silicon MacBook Pro and query it from anywhere via
+        <a href="https://strata-local-ai.fly.dev/index.html">strata-local-ai.fly.dev</a>.
+      </p>
+    </section>
+
+    <!-- Live Example Screenshot -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">📸 Working Example: Live Prompt from Fly.io → M1 Max</h2>
+        <span class="pill ok">✅ 5655 ms total · 99% M1 Max GPU</span>
+      </div>
+      <p style="color: var(--text-muted); margin-top: 0;">
+        Below is a real capture of <code>https://strata-local-ai.fly.dev/index.html</code>
+        answering <code>2 times 4 &gt; write the output with emojis &gt; show how many balls</code>
+        using <strong>Inkling-2-Mini SQ-10</strong> running locally on an Apple M1 Max:
+      </p>
+      <figure style="margin: 14px 0 0;">
+        <img
+          src="assets/flyio-bridge-example.jpg"
+          alt="Live Strata Control Deck on Fly.io bridged to Apple M1 Max showing 2x4=8 with 8 soccer balls and latency debugger"
+          style="width: 100%; border-radius: 10px; border: 1px solid var(--border-strong); display: block;"
+        />
+        <figcaption style="margin-top: 10px; color: var(--text-muted); font-size: 0.88rem;">
+          🟢 <strong>Status badge:</strong> <code>Bridged to Mac · inkling-2-mini-sq-10</code> ·
+          ⚽ <strong>Answer:</strong> <code>2 × 4 = 8 ⚽⚽⚽⚽⚽⚽⚽⚽</code> (<code>32.3 tok/s</code>) ·
+          🛰️ <strong>Bottom Debugger:</strong> <code>14 ms</code> Edge + <code>63 ms</code> WSS Bridge + <code>5578 ms</code> M1 Max Metal.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Step-by-Step Guide -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🪜 Step-by-Step Usage</h2>
+        <span class="pill">4 Simple Steps</span>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <h3>1️⃣ Start Strata Locally on Your Mac</h3>
+          <p>
+            Launch the Apple Metal inference server in the background on port
+            <code>30083</code>:
+          </p>
+<pre>./scripts/strata-manage.sh run</pre>
+        </div>
+
+        <div class="timeline-item">
+          <h3>2️⃣ Connect Your Mac to Fly.io via the Bridge</h3>
+          <p>
+            Run the outbound WebSocket bridge on your MacBook Pro. It connects to
+            <code>wss://strata-local-ai.fly.dev/bridge/connect</code> and forwards
+            requests to <code>http://127.0.0.1:30083</code>:
+          </p>
+<pre>./scripts/strata-manage.sh bridge</pre>
+        </div>
+
+        <div class="timeline-item">
+          <h3>3️⃣ Open the Control Deck &amp; Send a Prompt</h3>
+          <p>
+            Open <a href="index.html">🎛️ Control Deck</a>. Wait for the status pill
+            to turn green (<code>Bridged to Mac · inkling-2-mini-sq-10</code>),
+            type any prompt (or click <strong>🚀 Run Hello World</strong>), and
+            press <strong>✉️ Send Custom Prompt</strong>.
+          </p>
+        </div>
+
+        <div class="timeline-item">
+          <h3>4️⃣ Inspect Routing &amp; Latency in the Bottom Modal</h3>
+          <p>
+            The resizable <strong>🛰️ Routing &amp; Bridge Latency Debugger</strong>
+            automatically opens at the bottom of the screen. Drag its top handle
+            to resize, or use <strong>🔽 Compact</strong> / <strong>🔼 Expand</strong>
+            to inspect:
+          </p>
+          <ul style="color: var(--text-muted); margin-top: 4px; padding-left: 20px;">
+            <li>🟦 <strong>Edge Latency</strong> (Browser ↔ Fly.io London <code>lhr</code>)</li>
+            <li>🟨 <strong>WSS Bridge Transit</strong> (Fly.io ↔ MacBook Pro WebSocket)</li>
+            <li>🟩 <strong>M1 Max Metal Inference</strong> (Prompt eval + token generation)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sequence Diagram -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🔄 Request &amp; Response Sequence</h2>
+        <span class="pill ok">Mermaid Diagram</span>
+      </div>
+      <div class="mermaid-box">
+        <pre class="mermaid">
+sequenceDiagram
+  participant B as 🌐 Browser
+  participant F as ☁️ Fly.io (server.js)
+  participant M as 💻 Mac (bridge.mjs)
+  participant S as ⚡ Strata Metal (:30083)
+
+  B->>F: POST /api/strata/v1/chat/completions
+  F->>M: WSS http_request
+  M->>S: HTTP POST /v1/chat/completions
+  S-->>M: JSON answer + timings (32.3 tok/s)
+  M-->>F: WSS http_response + localMs
+  F-->>B: HTTP 200 + X-Bridge-Roundtrip-Ms + X-Mac-Local-Ms
+        </pre>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>
+        ☁️ Fly.io: <a href="https://strata-local-ai.fly.dev/" target="_blank" rel="noopener">strata-local-ai.fly.dev</a>
+        · <a id="deploy-commit" class="commit-badge" href="https://github.com/rifaterdemsahin/strata/commits/main" target="_blank" rel="noopener">🔖 latest deploy</a>
+      </span>
+      <span><a href="index.html">← Control Deck</a> · <a href="journey.html">M1 Max Journey →</a></span>
+    </footer>
+  </main>
+
+  <script type="module" src="footer.js"></script>
+</body>
+</html>

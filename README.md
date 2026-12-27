@@ -5,6 +5,7 @@ Manage the **install, run, maintenance, and removal** of local AI using **[Strat
 ## 🔗 Live Links
 
 - **🌐 Hosted Control Deck (Fly.io):** https://strata-local-ai.fly.dev/
+- **📘 How-To Guide & Example (Fly.io):** https://strata-local-ai.fly.dev/guide.html
 - **📖 M1 Max Journey Log (Fly.io):** https://strata-local-ai.fly.dev/journey.html
 - **⚔️ Strata vs LM Studio & Models (Fly.io):** https://strata-local-ai.fly.dev/strata-vs-lmstudio.html
 - **💻 Local Control Deck (Port 30082):** http://localhost:30082/
