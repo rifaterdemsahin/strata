@@ -14,10 +14,10 @@
         <span class="brand-badge">🍎 Apple Silicon · Metal</span>
       </div>
       <nav class="nav">
-        <a href="index.html" class="active">Control Deck</a>
-        <a href="journey.html">M1 Max Journey</a>
-        <a href="strata-vs-lmstudio.html">Strata vs LM Studio</a>
-        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">GitHub</a>
+        <a href="index.html" class="active">🎛️ Control Deck</a>
+        <a href="journey.html">🍎 M1 Max Journey</a>
+        <a href="strata-vs-lmstudio.html">⚔️ Strata vs LM Studio</a>
+        <a href="https://github.com/rifaterdemsahin/strata" target="_blank" rel="noopener">📦 GitHub</a>
       </nav>
     </div>
   </header>
@@ -74,6 +74,7 @@
       <div class="input-row" style="margin-top: 10px;">
         <button id="hello-btn" class="btn btn-primary" type="button">🚀 Run Hello World</button>
         <button id="send-btn" class="btn" type="button">✉️ Send Custom Prompt</button>
+        <button id="toggle-debug-btn" class="btn" type="button">🛰️ Bridge &amp; Latency Debug</button>
       </div>
 
       <div id="response-box" class="response-box" style="display: none;">
@@ -211,6 +212,48 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
     </footer>
   </main>
 
+  <!-- Resizable Bottom Bridge & Latency Debug Modal -->
+  <aside id="debug-drawer" class="debug-drawer" aria-label="Bridge Routing and Latency Debugger">
+    <div id="debug-resize-handle" class="debug-resize-handle" title="Drag to resize"></div>
+    <div class="debug-header">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong>🛰️ Routing &amp; Bridge Latency Debugger</strong>
+        <span id="debug-route-pill" class="pill ok">Waiting for request…</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="debug-min-btn" class="btn" type="button" style="padding:4px 10px; font-size:0.8rem;">🔽 Compact</button>
+        <button id="debug-max-btn" class="btn" type="button" style="padding:4px 10px; font-size:0.8rem;">🔼 Expand</button>
+        <button id="debug-close-btn" class="btn btn-danger" type="button" style="padding:4px 10px; font-size:0.8rem;">✖ Close</button>
+      </div>
+    </div>
+    <div class="debug-body">
+      <div class="debug-panel">
+        <h4>🗺️ Hop-by-Hop Travel Path</h4>
+        <ul id="debug-hops" class="hop-list">
+          <li>1. 🌐 Browser prepares POST /api/strata/v1/chat/completions</li>
+          <li>2. ☁️ Fly.io server.js forwards over 🔐 WSS /bridge/connect</li>
+          <li>3. 💻 MacBook Pro bridge.mjs calls ⚡ 127.0.0.1:30083</li>
+          <li>4. 🍎 Apple M1 Max Metal runs Inkling-2-Mini SQ-10</li>
+          <li>5. 🔙 Response returns over WSS → Fly.io → 🌐 Browser</li>
+        </ul>
+      </div>
+      <div class="debug-panel">
+        <h4>⏱️ Latency Breakdown &amp; Explanation</h4>
+        <div id="debug-latency-summary" style="font-size:0.84rem; color:var(--text-muted);">
+          Send a prompt to measure Browser ↔ Fly.io Edge, WSS Bridge, and M1 Max Metal inference times.
+        </div>
+        <div class="latency-bar" title="Blue: Browser↔Fly Edge | Amber: WSS Tunnel | Green: M1 Max Metal">
+          <div id="lat-bar-edge" class="lat-edge" style="width: 15%;"></div>
+          <div id="lat-bar-wss" class="lat-wss" style="width: 15%;"></div>
+          <div id="lat-bar-mac" class="lat-mac" style="width: 70%;"></div>
+        </div>
+        <div id="debug-latency-legend" style="font-family:var(--mono); font-size:0.75rem; color:var(--text-dim);">
+          🟦 Edge · 🟨 WSS Bridge · 🟩 M1 Max Metal
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <script type="module" src="footer.js"></script>
 
   <script>
@@ -284,6 +327,24 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
       reasoningDetails.style.display = "none";
 
       const t0 = performance.now();
+      const debugDrawer = document.getElementById("debug-drawer");
+      const debugRoutePill = document.getElementById("debug-route-pill");
+      const debugHops = document.getElementById("debug-hops");
+      const debugLatSummary = document.getElementById("debug-latency-summary");
+      const debugLatLegend = document.getElementById("debug-latency-legend");
+      const latBarEdge = document.getElementById("lat-bar-edge");
+      const latBarWss = document.getElementById("lat-bar-wss");
+      const latBarMac = document.getElementById("lat-bar-mac");
+
+      debugDrawer.classList.add("open");
+      debugRoutePill.className = "pill warn";
+      debugRoutePill.textContent = "⏳ Travelling to M1 Max…";
+      debugHops.innerHTML = `
+        <li>1. 🌐 Browser → POST ${baseUrl()}/v1/chat/completions</li>
+        <li>2. ☁️ Fly.io / Local Proxy → forwarding to MacBook Pro…</li>
+        <li>3. 💻 Waiting for ⚡ Strata Metal engine (127.0.0.1:30083)…</li>
+      `;
+
       try {
         const res = await fetch(`${baseUrl()}/v1/chat/completions`, {
           method: "POST",
@@ -297,16 +358,25 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: ${await res.text()}`);
         }
+        const totalClientMs = Math.round(performance.now() - t0);
+        const routeHeader = res.headers.get("X-Strata-Route") || "Local Proxy -> 127.0.0.1:30083";
+        const flyRegion = res.headers.get("X-Fly-Region") || "local";
+        const bridgeDevice = res.headers.get("X-Bridge-Device") || "Apple M1 Max";
+        const bridgeRoundtripMs = Number(res.headers.get("X-Bridge-Roundtrip-Ms") || totalClientMs);
+        const macLocalMs = Number(res.headers.get("X-Mac-Local-Ms") || 0);
+
         const data = await res.json();
-        const elapsedSec = ((performance.now() - t0) / 1000).toFixed(2);
+        const elapsedSec = (totalClientMs / 1000).toFixed(2);
         const choice = data?.choices?.[0]?.message || {};
         const usage = data?.usage || {};
+        const timings = data?.timings || {};
         const completionTokens = usage.completion_tokens ?? "?";
         const promptTokens = usage.prompt_tokens ?? "?";
         const tps =
-          typeof completionTokens === "number" && elapsedSec > 0
+          timings.predicted_per_second ||
+          (typeof completionTokens === "number" && elapsedSec > 0
             ? (completionTokens / Number(elapsedSec)).toFixed(1)
-            : "?";
+            : "?");
 
         responseMeta.textContent = `Model: ${data.model || "local"} · Time: ${elapsedSec}s · Prompt: ${promptTokens} tok · Completion: ${completionTokens} tok (${tps} tok/s)`;
         responseText.textContent = choice.content || "[Empty response]";
@@ -315,9 +385,34 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
           reasoningText.textContent = choice.reasoning_content;
           reasoningDetails.style.display = "block";
         }
+
+        // Update Resizable Bottom Bridge & Latency Debug Modal
+        const effectiveMacMs = macLocalMs || Math.round((timings.prompt_ms || 0) + (timings.predicted_ms || 0) + (timings.wrapup_ms || 0)) || totalClientMs;
+        const edgeMs = Math.max(0, totalClientMs - bridgeRoundtripMs);
+        const wssMs = Math.max(0, bridgeRoundtripMs - effectiveMacMs);
+        const denom = Math.max(1, totalClientMs);
+
+        latBarEdge.style.width = `${Math.max(4, Math.round((edgeMs / denom) * 100))}%`;
+        latBarWss.style.width = `${Math.max(4, Math.round((wssMs / denom) * 100))}%`;
+        latBarMac.style.width = `${Math.max(10, Math.round((effectiveMacMs / denom) * 100))}%`;
+
+        debugRoutePill.className = "pill ok";
+        debugRoutePill.textContent = `✅ ${totalClientMs} ms total · ${routeHeader}`;
+        debugHops.innerHTML = `
+          <li>1. 🌐 Browser → ☁️ Fly.io (${flyRegion}): <strong>+${edgeMs} ms</strong> round-trip network</li>
+          <li>2. ☁️ Fly.io ↔ 🔐 WSS Tunnel ↔ 💻 ${bridgeDevice}: <strong>+${wssMs} ms</strong> bridge transit</li>
+          <li>3. 💻 bridge.mjs → ⚡ Strata Metal (127.0.0.1:30083): <strong>${effectiveMacMs} ms</strong> local inference</li>
+          <li>4. 🧠 Prompt eval: <strong>${Math.round(timings.prompt_ms || 0)} ms</strong> (${timings.prompt_per_second || "?"} tok/s) · Decode: <strong>${Math.round(timings.predicted_ms || 0)} ms</strong> (${tps} tok/s)</li>
+          <li>5. 🔙 Answer delivered to 🌐 Browser in <strong>${totalClientMs} ms</strong></li>
+        `;
+        debugLatSummary.innerHTML =
+          `Total end-to-end time was <strong>${totalClientMs} ms</strong>. Most of the time (<strong>${Math.round((effectiveMacMs / denom) * 100)}%</strong>) was spent on your M1 Max GPU evaluating ${promptTokens} prompt tokens and generating ${completionTokens} tokens (including ${usage?.completion_tokens_details?.reasoning_tokens ?? 0} thinking tokens), while Fly.io edge + WSS bridge overhead added <strong>${edgeMs + wssMs} ms</strong>.`;
+        debugLatLegend.textContent = `🟦 Edge: ${edgeMs} ms · 🟨 WSS Bridge: ${wssMs} ms · 🟩 M1 Max Metal: ${effectiveMacMs} ms`;
       } catch (err) {
         responseMeta.textContent = "Request failed";
         responseText.textContent = `${err.message}\n\nMake sure Strata is running locally on ${baseUrl()} (./scripts/strata-manage.sh run).`;
+        debugRoutePill.className = "pill err";
+        debugRoutePill.textContent = `❌ Failed (${err.message})`;
       } finally {
         helloBtn.disabled = false;
         sendBtn.disabled = false;
@@ -356,6 +451,36 @@ rm -rf ~/.local/share/strata ~/.strata</pre>
     });
 
     checkHealth();
+
+    // Resizable Bottom Debug Modal Controls
+    const drawer = document.getElementById("debug-drawer");
+    const resizeHandle = document.getElementById("debug-resize-handle");
+    document.getElementById("toggle-debug-btn").addEventListener("click", () => {
+      drawer.classList.toggle("open");
+    });
+    document.getElementById("debug-close-btn").addEventListener("click", () => {
+      drawer.classList.remove("open");
+    });
+    document.getElementById("debug-min-btn").addEventListener("click", () => {
+      drawer.style.height = "160px";
+    });
+    document.getElementById("debug-max-btn").addEventListener("click", () => {
+      drawer.style.height = "60vh";
+    });
+
+    let isResizing = false;
+    resizeHandle.addEventListener("mousedown", (e) => {
+      isResizing = true;
+      e.preventDefault();
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isResizing) return;
+      const newHeight = Math.min(window.innerHeight * 0.85, Math.max(140, window.innerHeight - e.clientY));
+      drawer.style.height = `${newHeight}px`;
+    });
+    window.addEventListener("mouseup", () => {
+      isResizing = false;
+    });
   </script>
 </body>
 </html>

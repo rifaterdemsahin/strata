@@ -42,14 +42,17 @@ function connect() {
         fetchOpts.body = msg.body;
       }
 
+      const t0 = performance.now();
       const resp = await fetch(targetUrl, fetchOpts);
       const body = await resp.text();
+      const localMs = Math.round(performance.now() - t0);
       ws.send(
         JSON.stringify({
           type: "http_response",
           id: msg.id,
           status: resp.status,
           contentType: resp.headers.get("content-type") || "application/json",
+          localMs,
           body
         })
       );

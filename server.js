@@ -92,7 +92,7 @@ const server = http.createServer((req, res) => {
         }
       }, 120_000);
 
-      pendingRequests.set(id, { res, timer });
+      pendingRequests.set(id, { res, timer, startedAt: Date.now() });
 
       activeBridge.send(
         JSON.stringify({
@@ -157,12 +157,22 @@ server.on("upgrade", (req, socket, head) => {
       try {
         const msg = JSON.parse(raw.toString("utf8"));
         if (msg.type === "http_response" && pendingRequests.has(msg.id)) {
-          const { res, timer } = pendingRequests.get(msg.id);
+          const { res, timer, startedAt } = pendingRequests.get(msg.id);
           pendingRequests.delete(msg.id);
           clearTimeout(timer);
+          const bridgeRoundtripMs = Date.now() - startedAt;
+          const macLocalMs = typeof msg.localMs === "number" ? msg.localMs : 0;
+          const flyRegion = process.env.FLY_REGION || "local";
           res.writeHead(msg.status || 200, {
             "Content-Type": msg.contentType || "application/json; charset=utf-8",
-            "Access-Control-Allow-Origin": "*"
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Expose-Headers":
+              "X-Strata-Route, X-Fly-Region, X-Bridge-Device, X-Bridge-Roundtrip-Ms, X-Mac-Local-Ms",
+            "X-Strata-Route": `Fly.io(${flyRegion}) -> WSS -> ${bridgeDevice || "Mac"} -> 127.0.0.1:30083`,
+            "X-Fly-Region": flyRegion,
+            "X-Bridge-Device": bridgeDevice || "Apple Silicon Mac",
+            "X-Bridge-Roundtrip-Ms": String(bridgeRoundtripMs),
+            "X-Mac-Local-Ms": String(macLocalMs)
           });
           res.end(msg.body || "");
         }
